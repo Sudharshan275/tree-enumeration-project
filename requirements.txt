@@ -1,0 +1,6 @@
+flask
+ultralytics
+pillow
+reportlab
+gunicorn
+opencv-python-headless

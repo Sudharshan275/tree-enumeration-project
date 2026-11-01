@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102d23">
+<title>ForestVision | Tree Enumeration System</title>
+<link rel="stylesheet" href="b.css">
+</head>
+<body>
+<header class="navbar">
+  <a class="brand" href="#home">🌳 Forest<span>Vision</span></a>
+  <nav id="navLinks"><a href="#home">Home</a><a href="#detection">Detection</a><a href="#about">About</a></nav>
+  <a class="nav-button" href="#detection">Start Detection ↗</a>
+  <button id="menuToggle" class="menu-toggle" type="button">☰</button>
+</header>
+<main>
+<section class="hero" id="home">
+  <div>
+    <p class="eyebrow">● AI-POWERED FOREST MONITORING</p>
+    <h1>Every Tree<br><span>Counts.</span></h1>
+    <p class="hero-description">Intelligent tree detection and enumeration using image analytics and YOLO11 deep learning technology. Transform photographs into meaningful forest insights.</p>
+    <div class="actions"><a class="primary" href="#detection">Start Tree Detection →</a><a class="secondary" href="#about">Explore System</a></div>
+    <div class="features"><div><b>03</b><small>Detection Models</small></div><div><b>AI</b><small>YOLO11 Technology</small></div><div><b>PDF</b><small>Report Generation</small></div></div>
+  </div>
+  <div class="hero-art"><div class="forest-card"><small>FOREST INTELLIGENCE · ACTIVE</small><div class="trees">🌲　🌳　🌲　🌳</div><div class="card-foot"><span>Detection Engine<br><b>YOLO11</b></span><span>Analysis Mode<br><b>Multi-Perspective</b></span></div></div></div>
+</section>
+
+<section class="section" id="detection">
+  <div class="section-heading"><small>INTELLIGENT ANALYSIS</small><h2>Tree Detection Studio</h2><p>Upload an image or capture one using your phone connected through DroidCam.</p></div>
+  <div class="workspace">
+    <div class="panel">
+      <h3>01 · Upload or Capture Image</h3>
+      <div class="upload-area" id="uploadArea">
+        <div class="camera-icon">📸</div><h3>Bring your forest into focus</h3>
+        <p>Choose an existing photograph or open your DroidCam webcam.</p>
+        <div class="actions center">
+          <label class="primary file-label" for="imageInput">📁 Choose Image</label>
+          <button type="button" id="openCameraButton" class="camera-button">📷 Open DroidCam</button>
+          <label class="soft file-label" for="cameraInput">📱 Phone Camera File</label>
+        </div>
+        <input type="file" id="imageInput" accept="image/*" hidden>
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+        <p id="fileName" class="filename">No image selected</p>
+      </div>
+
+      <section id="cameraSection" class="camera-section" hidden>
+        <div class="camera-heading"><h3>Live Camera – DroidCam</h3><span class="live">● LIVE</span></div>
+        <label for="cameraDeviceSelect">Camera device</label>
+        <select id="cameraDeviceSelect"><option value="">Detecting cameras...</option></select>
+        <video id="cameraPreview" autoplay playsinline muted></video>
+        <div class="actions camera-controls">
+          <button type="button" id="captureCameraButton" class="primary" disabled>📸 Capture Image</button>
+          <button type="button" id="stopCameraButton" class="secondary">Stop Camera</button>
+        </div>
+        <p id="cameraStatus" role="status">Camera stopped.</p>
+      </section>
+
+      <section id="previewSection" class="preview-section" hidden>
+        <div class="row"><h3>Selected Image</h3><button id="removeImage" class="link-button" type="button">Remove image ✕</button></div>
+        <img id="previewImage" alt="Selected tree photograph">
+      </section>
+
+      <h3 class="model-title">02 · Choose AI Model</h3>
+      <div class="model-grid">
+        <label class="model-option"><input type="radio" name="model" value="aerial"><span>🛰️ <b>Aerial Model</b><small>Tree detection from above</small></span></label>
+        <label class="model-option"><input type="radio" name="model" value="ground" checked><span>🌳 <b>Ground-Level Model</b><small>Individual tree detection</small></span></label>
+        <label class="model-option"><input type="radio" name="model" value="trunk"><span>🪵 <b>Tree-Trunk Model</b><small>Tree trunk identification</small></span></label>
+      </div>
+      <button id="analyzeButton" class="analyze-button" type="button" disabled>✦ Analyse Image</button>
+      <p class="privacy">🔒 Your photograph is processed by your project backend.</p>
+    </div>
+    <aside class="sidebar">
+      <div class="info-card"><h3>🌱 How it works</h3>
+        <p><b>1. Capture or Upload</b><br>Select a photograph or capture using DroidCam.</p>
+        <p><b>2. Select Detection Model</b><br>Choose one of the three AI models.</p>
+        <p><b>3. Run AI Analysis</b><br>YOLO11 identifies trees in the image.</p>
+        <p><b>4. View Results</b><br>Review the count and annotated image.</p>
+      </div>
+      <div class="tip"><b>💡 For better results</b><p>Use clear photographs with sufficient lighting and visible tree boundaries.</p></div>
+    </aside>
+  </div>
+</section>
+
+<section id="resultsSection" class="section results-section" hidden>
+  <div class="section-heading"><small>ANALYSIS OUTPUT</small><h2>Detection Results</h2><p>Your image analysis results are displayed below.</p></div>
+  <div class="stats"><div class="stat"><small>Total Trees Detected</small><h3 id="treeCount">--</h3></div><div class="stat"><small>Detection Status</small><h3 id="detectionStatus">Waiting</h3></div></div>
+  <div id="matchNotice" class="notice" role="status" hidden></div>
+  <div class="result-card"><h3>Visual Analysis · Detected Trees</h3><img id="resultImage" alt="Annotated tree detection output" hidden></div>
+  <div class="center"><button id="pdfButton" class="primary" type="button">📄 Generate PDF Report</button></div>
+</section>
+
+<section id="about" class="section">
+  <div class="section-heading"><small>ABOUT THE TECHNOLOGY</small><h2>Three Perspectives. One Mission.</h2><p>A multi-perspective image analytics framework for automated tree enumeration.</p></div>
+  <div class="technology-grid">
+    <article><h3>🛰️ Aerial Detection</h3><p>Analyses overhead photographs to identify trees from an aerial perspective.</p></article>
+    <article><h3>🌳 Ground-Level Detection</h3><p>Identifies individual trees in ground-level photographs.</p></article>
+    <article><h3>🪵 Tree-Trunk Detection</h3><p>Identifies visible tree trunks from close-range photographs.</p></article>
+  </div>
+</section>
+</main>
+<footer><b>🌳 ForestVision</b><p>Application of Image Analytics for Tree Enumeration for Diversion of Forest Land.</p><small>Powered by YOLO11 Deep Learning Technology</small></footer>
+<script src="c.js"></script>
+</body>
+</html>

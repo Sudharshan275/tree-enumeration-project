@@ -1,0 +1,131 @@
+
+# ==========================================
+# CREDENTIALS AND ENVIRONMENT VARIABLES
+# ==========================================
+access_token.txt
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# PYTHON CACHE AND VIRTUAL ENVIRONMENTS
+# ==========================================
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ==========================================
+# DATASETS AND ARCHIVES
+# ==========================================
+dataset/
+dataset_2/
+ground_level_raw/
+ground_level_tree_dataset/
+ground_yolo_dataset/
+ground_yolo_dataset_backup/
+kaggle_output/
+kaggle_output_v1/
+kaggle_test/
+kaggle_tree/
+kaggle_upload/
+kaggle_yolo_upload/
+old_val_backup/
+sample_test/
+tree_trunk_training_backup/
+*.zip
+
+# ==========================================
+# TRAINING OUTPUTS AND EXPERIMENTS
+# ==========================================
+runs/
+results/
+ground_model_test/
+trunk_comparison/
+trunk_comparison_conf005/
+trunk_comparison_iou050/
+trunk_test_results/
+tree_detection_output/
+video_test/
+
+# ==========================================
+# MODEL WEIGHTS
+# Ignore all weights by default
+# Include only required inference models
+# ==========================================
+*.pt
+
+# Allow required model directories
+!ground_level_model/
+!ground_trunk_model/
+
+# Required inference models
+!best.pt
+!ground_level_model/best (4).pt
+!ground_trunk_model/trunk_best.pt
+
+# ==========================================
+# BACKEND GENERATED FILES
+# ==========================================
+backend/outputs/
+backend/runs/
+backend/uploads/
+backend/__pycache__/
+backend/app_backup.py
+backend/tree_database.db
+backend/original_images/
+
+# ==========================================
+# MODEL OUTPUT FILES
+# ==========================================
+ground_level_model/output/
+ground_level_model/results.csv
+
+# ==========================================
+# DATASET METADATA AND LOCAL FILES
+# ==========================================
+dataset-metadata*.json
+train.csv
+kaggle_test.txt
+data.yaml
+
+# ==========================================
+# TEMPORARY AND DEVELOPMENT SCRIPTS
+# ==========================================
+simply.py
+simply1.py
+simply2.py
+simply3.py
+check_forest_dataset.py
+convert_labels.py
+fix_zip.py
+generate_ground_f1.py
+label_distribution.py
+prepare_ground_dataset.py
+prepare_tree_dataset.py
+random_mapping_check.py
+split_dataset.py
+verify_mapping.py
+
+# ==========================================
+# LOGS AND TEMPORARY MEDIA
+# ==========================================
+*.log
+*.tmp
+*.bak
+Sample_Test_Video.mp4
+
+# ==========================================
+# IDE AND OPERATING SYSTEM FILES
+# ==========================================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+backend/requirement.txt
