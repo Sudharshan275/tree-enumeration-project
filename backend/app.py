@@ -3,6 +3,8 @@ from io import BytesIO
 import base64
 import json
 import logging
+import gc
+import threading
 import sqlite3
 import uuid
 
@@ -105,36 +107,12 @@ init_database()
 
 
 # ---------------------------------------------------------------------
-# Load YOLO models
+# Lazy-load YOLO models (keep only the most recently selected model)
 # ---------------------------------------------------------------------
 MODEL_PATHS = {
     "aerial": AERIAL_MODEL_PATH,
     "ground": GROUND_MODEL_PATH,
     "trunk": TRUNK_MODEL_PATH,
-}
-
-for model_name, model_path in MODEL_PATHS.items():
-    if not model_path.is_file():
-        raise FileNotFoundError(
-            f"Required {model_name} model file was not found: {model_path}"
-        )
-
-print("Loading aerial model...")
-aerial_model = YOLO(str(AERIAL_MODEL_PATH))
-print("Aerial model loaded successfully.")
-
-print("Loading ground-level model...")
-ground_model = YOLO(str(GROUND_MODEL_PATH))
-print("Ground-level model loaded successfully.")
-
-print("Loading tree-trunk model...")
-trunk_model = YOLO(str(TRUNK_MODEL_PATH))
-print("Tree-trunk model loaded successfully.")
-
-MODELS = {
-    "aerial": aerial_model,
-    "ground": ground_model,
-    "trunk": trunk_model,
 }
 
 MODEL_NAMES = {
@@ -148,6 +126,34 @@ PREDICTION_SETTINGS = {
     "ground": {"confidence": 0.25, "image_size": 1280, "iou": 0.50},
     "trunk": {"confidence": 0.15, "image_size": 1280, "iou": 0.50},
 }
+
+# Cache at most one model. The lock prevents concurrent requests from
+# replacing a model while another request is using it.
+MODELS = {}
+MODEL_LOCK = threading.Lock()
+
+
+def get_model(model_name):
+    """Load the selected YOLO model and unload the previously cached model."""
+    if model_name not in MODEL_PATHS:
+        raise ValueError(f"Unknown model selection: {model_name}")
+
+    model_path = MODEL_PATHS[model_name]
+    if not model_path.is_file():
+        raise FileNotFoundError(
+            f"Required {model_name} model file was not found: {model_path}"
+        )
+
+    if model_name not in MODELS:
+        # Remove the previous model before loading another one to reduce RAM use.
+        MODELS.clear()
+        gc.collect()
+
+        print(f"Loading {MODEL_NAMES[model_name]}...")
+        MODELS[model_name] = YOLO(str(model_path))
+        print(f"{MODEL_NAMES[model_name]} loaded successfully.")
+
+    return MODELS[model_name]
 
 
 # ---------------------------------------------------------------------
@@ -304,7 +310,7 @@ def detect():
         return jsonify({"error": "Invalid image filename."}), 400
 
     selected_model = request.form.get("model", "ground").strip().lower()
-    if selected_model not in MODELS:
+    if selected_model not in MODEL_NAMES:
         return jsonify({
             "error": "Invalid model selection. Choose aerial, ground, or trunk."
         }), 400
@@ -343,7 +349,6 @@ def detect():
             normalized_path = UPLOAD_DIR / f"{uuid.uuid4().hex}_normalized.jpg"
             original_image.save(normalized_path, format="JPEG", quality=95)
 
-        active_model = MODELS[selected_model]
         settings = PREDICTION_SETTINGS[selected_model]
         confidence = settings["confidence"]
         image_size = settings["image_size"]
@@ -360,19 +365,19 @@ def detect():
         print("Actual confidence:", confidence)
         print("Actual IoU:", iou_threshold)
 
-        print("========== GROUND MODEL SETTINGS ==========")
-        print("Confidence:", confidence)
-        print("Image size:", image_size)
-        print("IoU threshold:", iou_threshold)
-        print("Model path:", active_model.ckpt_path)
+        # Serialize model loading and prediction so a concurrent request
+        # cannot unload the model while it is being used.
+        with MODEL_LOCK:
+            active_model = get_model(selected_model)
+            print("Model path:", MODEL_PATHS[selected_model])
 
-        results = active_model.predict(
-            source=str(normalized_path),
-            imgsz=image_size,
-            conf=confidence,
-            iou=iou_threshold,
-            verbose=False,
-        )
+            results = active_model.predict(
+                source=str(normalized_path),
+                imgsz=image_size,
+                conf=confidence,
+                iou=iou_threshold,
+                verbose=False,
+            )
         if not results:
             return jsonify({
                 "error": "The model returned no prediction results."
