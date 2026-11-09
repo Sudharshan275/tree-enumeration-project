@@ -283,9 +283,9 @@ The database includes information such as:
 - Cloud deployment and persistent data storage.
 ## 👨‍💻 Developers
 
-1. Sudharshan J
-2. Manmohan KS
-3. Kishore M
+**1. Sudharshan J**
+**2. Manmohan KS**
+**3. Kishore M**
 
 B.Tech – Information Science and Engineering
 
