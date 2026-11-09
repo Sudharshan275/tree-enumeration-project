@@ -281,12 +281,11 @@ The database includes information such as:
 - Enhanced database and historical analysis capabilities.
 - Interactive tree enumeration dashboards.
 - Cloud deployment and persistent data storage.
-
 ## 👨‍💻 Developers
 
-**Sudharshan J**
-**Manmohan KS**
-**Kishore M**
+1. Sudharshan J
+2. Manmohan KS
+3. Kishore M
 
 B.Tech – Information Science and Engineering
 
