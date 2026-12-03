@@ -124,7 +124,7 @@ MODEL_NAMES = {
 PREDICTION_SETTINGS = {
     "aerial": {"confidence": 0.12, "image_size": 1280, "iou": 0.65},
     "ground": {"confidence": 0.25, "image_size": 1280, "iou": 0.50},
-    "trunk": {"confidence": 0.15, "image_size": 1280, "iou": 0.50},
+    "trunk": {"confidence": 0.15, "image_size": 1280, "iou": 0.25},
 }
 
 # Cache at most one model. The lock prevents concurrent requests from
@@ -279,6 +279,153 @@ def extract_detections(result):
     return detections
 
 
+def suppress_duplicate_trunks(
+    detections,
+    horizontal_overlap_threshold=0.65,
+    vertical_overlap_threshold=0.50,
+    center_distance_ratio=0.35,
+):
+    """
+    Suppress duplicate predictions that appear to describe the same vertical
+    trunk. Highest-confidence boxes are retained first.
+
+    This is a geometry-based post-processing heuristic, not a guarantee of
+    one box per physical trunk. It is applied only to the trunk model.
+    """
+    if not detections:
+        return []
+
+    ordered = sorted(
+        detections,
+        key=lambda detection: detection["confidence"],
+        reverse=True,
+    )
+
+    kept = []
+
+    for candidate in ordered:
+        cx1, cy1, cx2, cy2 = (
+            candidate["x1"],
+            candidate["y1"],
+            candidate["x2"],
+            candidate["y2"],
+        )
+        candidate_width = max(cx2 - cx1, 1.0)
+        candidate_height = max(cy2 - cy1, 1.0)
+        candidate_center_x = (cx1 + cx2) / 2.0
+
+        is_duplicate = False
+
+        for existing in kept:
+            ex1, ey1, ex2, ey2 = (
+                existing["x1"],
+                existing["y1"],
+                existing["x2"],
+                existing["y2"],
+            )
+            existing_width = max(ex2 - ex1, 1.0)
+            existing_height = max(ey2 - ey1, 1.0)
+            existing_center_x = (ex1 + ex2) / 2.0
+
+            intersection_width = max(
+                0.0, min(cx2, ex2) - max(cx1, ex1)
+            )
+            intersection_height = max(
+                0.0, min(cy2, ey2) - max(cy1, ey1)
+            )
+
+            horizontal_overlap = (
+                intersection_width
+                / max(min(candidate_width, existing_width), 1.0)
+            )
+            vertical_overlap = (
+                intersection_height
+                / max(min(candidate_height, existing_height), 1.0)
+            )
+
+            center_distance = abs(
+                candidate_center_x - existing_center_x
+            )
+            close_centers = center_distance <= (
+                center_distance_ratio
+                * min(candidate_width, existing_width)
+            )
+
+            # Boxes are considered duplicates only when their horizontal
+            # spans substantially overlap, their vertical spans overlap,
+            # and their horizontal centers are close. This helps retain
+            # neighbouring trunks whose boxes merely touch or cross.
+            if (
+                horizontal_overlap >= horizontal_overlap_threshold
+                and vertical_overlap >= vertical_overlap_threshold
+                and close_centers
+            ):
+                is_duplicate = True
+                break
+
+        if not is_duplicate:
+            kept.append(candidate)
+
+    return kept
+
+
+def draw_trunk_detections(image_path, detections):
+    """Draw only the post-processed trunk detections on the source image."""
+    image = cv2.imread(str(image_path))
+    if image is None:
+        raise OSError(f"Could not read image for annotation: {image_path}")
+
+    image_height, image_width = image.shape[:2]
+
+    for detection in detections:
+        x1 = max(0, min(int(round(detection["x1"])), image_width - 1))
+        y1 = max(0, min(int(round(detection["y1"])), image_height - 1))
+        x2 = max(0, min(int(round(detection["x2"])), image_width - 1))
+        y2 = max(0, min(int(round(detection["y2"])), image_height - 1))
+
+        if x2 <= x1 or y2 <= y1:
+            continue
+
+        confidence = detection["confidence"]
+        label = f"Trunk {confidence:.2f}"
+
+        cv2.rectangle(
+            image,
+            (x1, y1),
+            (x2, y2),
+            (255, 0, 0),
+            2,
+        )
+
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        font_scale = 0.55
+        thickness = 2
+        (label_width, label_height), baseline = cv2.getTextSize(
+            label, font, font_scale, thickness
+        )
+
+        label_y = max(y1, label_height + baseline + 4)
+        cv2.rectangle(
+            image,
+            (x1, label_y - label_height - baseline - 4),
+            (min(x1 + label_width + 6, image_width - 1), label_y + 2),
+            (255, 0, 0),
+            -1,
+        )
+        cv2.putText(
+            image,
+            label,
+            (x1 + 3, label_y - 2),
+            font,
+            font_scale,
+            (255, 255, 255),
+            thickness,
+            cv2.LINE_AA,
+        )
+
+    return image
+
+
 # ---------------------------------------------------------------------
 # Website routes
 # ---------------------------------------------------------------------
@@ -384,7 +531,23 @@ def detect():
             }), 500
 
         result = results[0]
-        crop_detections = extract_detections(result)
+        raw_detections = extract_detections(result)
+
+        # Apply extra duplicate suppression only to the trunk model.
+        # Aerial and ground-level tree detections remain unchanged.
+        if selected_model == "trunk":
+            crop_detections = suppress_duplicate_trunks(raw_detections)
+            print(
+                "Trunk boxes before duplicate suppression:",
+                len(raw_detections),
+            )
+            print(
+                "Trunk boxes after duplicate suppression:",
+                len(crop_detections),
+            )
+        else:
+            crop_detections = raw_detections
+
         crop_count = len(crop_detections)
 
         # Match against previously stored images BEFORE saving this upload,
@@ -462,8 +625,17 @@ def detect():
         elif selected_model == "trunk":
             note += " This model counts predicted trunk detections, not necessarily unique trees."
 
-        annotated_bgr = result.plot()
-        annotated_rgb = Image.fromarray(annotated_bgr[:, :, ::-1])
+        if selected_model == "trunk":
+            annotated_bgr = draw_trunk_detections(
+                normalized_path,
+                crop_detections,
+            )
+        else:
+            annotated_bgr = result.plot()
+
+        annotated_rgb = Image.fromarray(cv2.cvtColor(
+            annotated_bgr, cv2.COLOR_BGR2RGB
+        ))
         image_buffer = BytesIO()
         annotated_rgb.save(image_buffer, format="JPEG", quality=92)
         image_bytes = image_buffer.getvalue()
